@@ -1,4 +1,4 @@
-# orbital-thermal-scheduler
+# Orbital-thermal-scheduler
 
 A small Python simulator comparing four power/thermal scheduling strategies on an 8 kW, 8-tile AI compute panel in Low-Earth Orbit (500 km LEO).
 
