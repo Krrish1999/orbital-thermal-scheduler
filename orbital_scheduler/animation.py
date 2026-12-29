@@ -410,6 +410,7 @@ def _standalone_html_template(payload_json):
 <title>Orbital AI Thermal-Power Scheduler — Interactive Replay</title>
 <style>
   :root {{
+    color-scheme: dark;
     --bg: #0b1120;
     --card: #111827;
     --border: #263246;
@@ -422,6 +423,7 @@ def _standalone_html_template(payload_json):
     --seu: #a78bfa;
   }}
   body.light {{
+    color-scheme: light;
     --bg: #f1f5f9;
     --card: #ffffff;
     --border: #cbd5e1;
@@ -452,8 +454,11 @@ def _standalone_html_template(payload_json):
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   }}
   button, select {{
-    background: transparent; color: var(--fg); border: 1px solid var(--border);
+    background: var(--card); color: var(--fg); border: 1px solid var(--border);
     border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }}
+  select option {{
+    background-color: var(--card); color: var(--fg);
   }}
   button.primary {{ background: var(--accent); color: #082f49; border-color: transparent; font-weight: 700; }}
   body.light button.primary {{ color: #ffffff; }}

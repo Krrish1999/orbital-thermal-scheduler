@@ -6,6 +6,7 @@
 <title>Orbital AI Thermal-Power Scheduler — Interactive Replay</title>
 <style>
   :root {
+    color-scheme: dark;
     --bg: #0b1120;
     --card: #111827;
     --border: #263246;
@@ -18,6 +19,7 @@
     --seu: #a78bfa;
   }
   body.light {
+    color-scheme: light;
     --bg: #f1f5f9;
     --card: #ffffff;
     --border: #cbd5e1;
@@ -48,8 +50,11 @@
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   }
   button, select {
-    background: transparent; color: var(--fg); border: 1px solid var(--border);
+    background: var(--card); color: var(--fg); border: 1px solid var(--border);
     border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  select option {
+    background-color: var(--card); color: var(--fg);
   }
   button.primary { background: var(--accent); color: #082f49; border-color: transparent; font-weight: 700; }
   body.light button.primary { color: #ffffff; }
@@ -122,8 +127,12 @@
       </select>
       <input id="scrub" class="scrub" type="range" min="0" value="0" />
       <label class="muted" style="font-size:12px; color:var(--muted);">
-        Compare:
-        <select id="cmpSel"></select>
+        Left:
+        <select id="leftSel"></select>
+      </label>
+      <label class="muted" style="font-size:12px; color:var(--muted);">
+        Right:
+        <select id="rightSel"></select>
       </label>
     </div>
     <div class="jumps" id="faultJumps">Jump to fault:</div>
@@ -150,7 +159,7 @@
 
     <div class="card">
       <div class="panel-title">
-        <span>Smart v3 (Fault-Tolerant)</span>
+        <span id="rightTitle">Smart v3</span>
         <span id="rightShutter" class="mono" style="color:var(--muted);">Shutters OPEN</span>
       </div>
       <div id="rightGrid" class="tile-grid"></div>
@@ -198,17 +207,23 @@ let speed = 1;
 let lastTs = 0;
 let accum = 0;
 let leftPolicy = "Baseline (Naive)";
+let rightPolicy = "Smart v3";
 
 const scrub = document.getElementById("scrub");
 scrub.max = String(N - 1);
 const playBtn = document.getElementById("playBtn");
-const cmpSel = document.getElementById("cmpSel");
-DATA.policyOrder.filter(p => p !== "Smart v3").forEach(p => {
-  const opt = document.createElement("option");
-  opt.value = p; opt.textContent = p;
-  if (p === leftPolicy) opt.selected = true;
-  cmpSel.appendChild(opt);
-});
+const leftSel = document.getElementById("leftSel");
+const rightSel = document.getElementById("rightSel");
+function fillPolicySelect(sel, selectedName) {
+  DATA.policyOrder.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p; opt.textContent = p;
+    if (p === selectedName) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+fillPolicySelect(leftSel, leftPolicy);
+fillPolicySelect(rightSel, rightPolicy);
 
 const jumpWrap = document.getElementById("faultJumps");
 DATA.faults.forEach(ev => {
@@ -458,12 +473,14 @@ function render() {
   updateGrid(leftCells, DATA.policies[leftPolicy], fMap,
     document.getElementById("leftTitle"), document.getElementById("leftShutter"),
     document.getElementById("leftStats"), leftPolicy);
-  updateGrid(rightCells, DATA.policies["Smart v3"], fMap,
-    { textContent: "" }, document.getElementById("rightShutter"),
-    document.getElementById("rightStats"), "Smart v3");
+  updateGrid(rightCells, DATA.policies[rightPolicy], fMap,
+    document.getElementById("rightTitle"), document.getElementById("rightShutter"),
+    document.getElementById("rightStats"), rightPolicy);
 
-  const dGp = DATA.policies["Smart v3"].goodput[idx] - DATA.policies[leftPolicy].goodput[idx];
-  document.getElementById("deltaGoodput").textContent = `${dGp >= 0 ? "+" : ""}${dGp.toFixed(2)} kWh vs ${leftPolicy.replace(" (Naive)", "")}`;
+  const dGp = DATA.policies[rightPolicy].goodput[idx] - DATA.policies[leftPolicy].goodput[idx];
+  const rShort = rightPolicy.replace(" (Naive)", "");
+  const lShort = leftPolicy.replace(" (Naive)", "");
+  document.getElementById("deltaGoodput").textContent = `${dGp >= 0 ? "+" : ""}${dGp.toFixed(2)} kWh (${rShort} − ${lShort})`;
 
   drawSeriesChart("tempChart", "maxTemp", 20, 95, [[85, "#ef4444"]]);
   drawSeriesChart("socChart", "soc", -5, 108, [[30, "#22c55e"], [20, "#f59e0b"]]);
@@ -489,7 +506,8 @@ function tick(ts) {
 playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; };
 document.getElementById("resetBtn").onclick = () => { idx = 0; render(); };
 document.getElementById("speedSel").onchange = e => { speed = parseFloat(e.target.value); };
-cmpSel.onchange = e => { leftPolicy = e.target.value; render(); };
+leftSel.onchange = e => { leftPolicy = e.target.value; render(); };
+rightSel.onchange = e => { rightPolicy = e.target.value; render(); };
 scrub.oninput = e => { idx = parseInt(e.target.value, 10); render(); };
 document.getElementById("themeBtn").onclick = () => { document.body.classList.toggle("light"); render(); };
 
